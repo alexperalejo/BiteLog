@@ -117,6 +117,7 @@ export interface SimulationEngine {
   getAgentData:            (slot: number) => AgentData | null
   updateScreenPositions:   (camera: THREE.Camera, viewW: number, viewH: number) => void
   pickAgent:               (clickPxX: number, clickPxY: number) => number
+  getWorldPositions:       () => Float32Array
   getNextFreeSlot:         () => number
   dispose:                 () => void
   params:                  SimParams
@@ -150,14 +151,18 @@ export function createSimulationEngine(initialCount: number = INITIAL_AGENT_COUN
   const params      = { ...DEFAULT_PARAMS }
   let   elapsedTime = 0
 
-  const agentGeometry    = new THREE.SphereGeometry(0.5, 8, 6)
-  agentGeometry.computeBoundingSphere()
-  agentGeometry.computeBoundingBox()
-  const preyMaterial     = new THREE.MeshLambertMaterial({ color: 0x44dd88 })
-  const predatorMaterial = new THREE.MeshLambertMaterial({ color: 0xff4444 })
+  const preyGeometry = new THREE.SphereGeometry(0.5, 8, 6)
+  preyGeometry.computeBoundingSphere()
+  preyGeometry.computeBoundingBox()
+  const predatorGeometry = new THREE.SphereGeometry(0.7, 8, 6)
+  predatorGeometry.computeBoundingSphere()
+  predatorGeometry.computeBoundingBox()
 
-  const preyMesh     = new THREE.InstancedMesh(agentGeometry, preyMaterial,     MAX_AGENTS)
-  const predatorMesh = new THREE.InstancedMesh(agentGeometry, predatorMaterial, MAX_AGENTS)
+  const preyMaterial     = new THREE.MeshLambertMaterial({ color: 0x00ffff })
+  const predatorMaterial = new THREE.MeshLambertMaterial({ color: 0xff00ff })
+
+  const preyMesh     = new THREE.InstancedMesh(preyGeometry,     preyMaterial,     MAX_AGENTS)
+  const predatorMesh = new THREE.InstancedMesh(predatorGeometry, predatorMaterial, MAX_AGENTS)
   preyMesh.frustumCulled     = false
   predatorMesh.frustumCulled = false
   preyMesh.count     = 0
@@ -438,6 +443,8 @@ export function createSimulationEngine(initialCount: number = INITIAL_AGENT_COUN
 
     getNextFreeSlot() { return slotManager.allocate() },
 
+    getWorldPositions() { return worldPositions },
+
     getAgentData(slot: number): AgentData | null {
       if (slot < 0 || slot >= MAX_AGENTS) return null
       const bIdx  = slot * 4
@@ -507,7 +514,8 @@ export function createSimulationEngine(initialCount: number = INITIAL_AGENT_COUN
       gl.deleteProgram(foodProgram)
       gl.deleteVertexArray(vao)
       gl.deleteFramebuffer(mrtFramebuffer)
-      agentGeometry.dispose()
+      preyGeometry.dispose()
+      predatorGeometry.dispose()
       preyMaterial.dispose()
       predatorMaterial.dispose()
       preyMesh.dispose()
@@ -550,6 +558,10 @@ export function getAgentStats() {
 
 export function getAgentData(slot: number) {
   return engine?.getAgentData(slot) ?? null
+}
+
+export function getWorldPositions(): Float32Array {
+  return engine?.getWorldPositions() ?? new Float32Array(0)
 }
 
 export function updateScreenPositions(camera: THREE.Camera, viewW: number, viewH: number) {
