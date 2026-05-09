@@ -913,7 +913,7 @@ export default function App() {
           <button
             className={`btn-density-hud ${heatmapOn ? 'btn-density-hud-active' : ''}`}
             onClick={handleHeatmapToggle}
-            title="Toggle agent density map"
+            title="Toggle agent density + disease concentration map"
           >
             Density
           </button>
@@ -922,6 +922,11 @@ export default function App() {
               <div className="density-legend-bar-inline" />
               <span className="density-legend-lo">Low</span>
               <span className="density-legend-hi">High</span>
+              {diseaseSimulation.isActive && (
+                <span style={{ fontSize: 9, color: '#ff6633', fontFamily: 'DM Mono', marginLeft: 6 }}>
+                  ● Disease
+                </span>
+              )}
             </div>
           )}
           <div className="stats-fill" />

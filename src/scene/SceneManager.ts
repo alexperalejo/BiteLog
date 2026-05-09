@@ -7,6 +7,7 @@ import { createLights } from './createLights'
 import { createTerrain } from '../rendering/terrain'
 import type { EnvironmentPreset } from '../simulation/presets'
 import { createAgents, updateAgents, disposeAgents, pickAgent, updateScreenPositions, getWorldPositions } from '../simulation'
+import { diseaseSimulation } from '../simulation/diseaseSimulation'
 import { updateDayNight } from './dayNight'
 import type { SceneLights } from './createLights'
 import type { SimParams } from '../simulation'
@@ -189,15 +190,31 @@ export class SceneManager {
     }
 
     if (maxDensity > 0) {
+      // ES-85: disease concentration — infected agents are approximated as
+      // uniformly distributed across populated cells, blending toward
+      // a hot orange/red tint proportional to infectionRate.
+      const diseaseRate = diseaseSimulation.isActive ? diseaseSimulation.infectionRate : 0
+
       for (let i = 0; i < HEATMAP_RES * HEATMAP_RES; i++) {
         const t = density[i] / maxDensity
         const b = i * 4
         if (t === 0) { data[b] = data[b+1] = data[b+2] = data[b+3] = 0; continue }
+
+        // Base density colour ramp: blue → cyan → green → yellow → red
         let r = 0, g = 0, bl = 0
         if (t < 0.25)      { bl = Math.round(128 + (t / 0.25) * 127) }
         else if (t < 0.5)  { g = Math.round(((t - 0.25) / 0.25) * 255); bl = 255 }
         else if (t < 0.75) { const s = (t - 0.5) / 0.25; r = Math.round(s * 255); g = 255; bl = Math.round(255 - s * 255) }
         else               { r = 255; g = Math.round(255 - ((t - 0.75) / 0.25) * 255) }
+
+        // Disease layer: shift toward orange-red when infection is active
+        if (diseaseRate > 0) {
+          const blend = Math.min(1, diseaseRate * 2.5)
+          r  = Math.round(r  + (255 - r)  * blend)
+          g  = Math.round(g  * (1 - blend * 0.6))
+          bl = Math.round(bl * (1 - blend * 0.9))
+        }
+
         data[b]   = r
         data[b+1] = g
         data[b+2] = bl
